@@ -34,6 +34,9 @@
   border-color: rgb(225, 255, 0);
 }
 
+.agent-header,
+.agent-toolbar,
+.agent-input { flex: none; }
 .agent-header {
   display: flex;
   justify-content: space-between;
@@ -44,7 +47,7 @@
 .agent-title { font-weight: 600; color: rgb(225, 255, 0); }
 .agent-panel .agent-close { background: none; border: none; font-size: 18px; padding: 0 4px; }
 
-.agent-key-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.agent-key-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; min-height: 0; overflow-y: auto; }
 .agent-key-form input,
 .agent-input textarea,
 .agent-toolbar select {
@@ -64,15 +67,18 @@
 .agent-toolbar select { flex: 1; min-width: 0; }
 
 .agent-transcript {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0; /* lets the transcript scroll instead of pushing the input out */
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
+.agent-transcript > * { flex-shrink: 0; min-width: 0; }
 .agent-empty { color: #888; line-height: 1.45; margin: 0; }
-.agent-turn { white-space: pre-wrap; line-height: 1.45; }
+.agent-turn { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .agent-user {
   align-self: flex-end;
   background: #2b2b2b;
@@ -84,7 +90,7 @@
 .agent-status { color: rgb(225, 255, 0); font-style: italic; }
 
 .agent-proposal { border: 1px solid #444; border-radius: 8px; overflow: hidden; }
-.agent-proposal-summary { padding: 8px 10px; background: #222; }
+.agent-proposal-summary { padding: 8px 10px; background: #222; overflow-wrap: anywhere; }
 .agent-proposal pre {
   margin: 0;
   padding: 8px 10px;
@@ -97,4 +103,7 @@
 .agent-proposal-actions { display: flex; gap: 6px; padding: 8px 10px; background: #222; }
 
 .agent-input { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid #333; align-items: flex-end; }
-.agent-input textarea { flex: 1; resize: none; }
+.agent-input textarea { flex: 1; min-width: 0; resize: none; max-height: 160px; }
+.agent-key-form input:focus,
+.agent-input textarea:focus,
+.agent-toolbar select:focus { outline: none; border-color: rgb(225, 255, 0); }
