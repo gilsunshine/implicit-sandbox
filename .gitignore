@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Never commit secrets (Fields is bring-your-own-key; it needs none)
+.env
+.env.*

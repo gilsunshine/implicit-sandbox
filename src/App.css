@@ -36,66 +36,33 @@ body, html {
 
 .cm-s-default .cm-error {color: #f00;}
 
-.cm-editor {
-  /* border: 1px solid #7e7e7e; */
-  background-color: #1e1e1e; /* Dark background */
-  color: #ffffff;
-  font-family: "Fragment Mono", monospace;
-  font-size: 14px;
-}
-
-.cm-gutters {
-  background: #282c34; /* Sidebar color */
-  color: #a24c4c; /* Line number color */
-  border-right: 1px solid #444;
-}
-
-.cm-activeLine {
-  background: rgba(255, 255, 255, 0.1) !important; /* Highlight active line */
-}
-
-.cm-diagnostic {
-  border-bottom: 1px dotted red;
-}
-
-.cm-lintPoint {
-  position: absolute;
-  border-bottom: 2px solid red;
-  width: 100%;
-}
-
-.cm-tooltip-lint {
-  background-color: #1e1e1e;
-  color: #fff;
-  /* border: 1px solid #555; */
-  padding: 6px 8px;
-  border-radius: 4px;
-  font-size: 13px;
-  max-width: 400px;
-  z-index: 20;
-}
-
+/* CodeMirror chrome (gutter, tooltips, fonts) lives in src/components/fieldstheme.ts */
 
 /* Scrollbar styles */
 .editor-container::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 .editor-container::-webkit-scrollbar-track {
-  background: #222;
+  background: transparent;
 }
 
 .editor-container::-webkit-scrollbar-thumb {
-  background: #555;
-  border-radius: 4px;
+  background: #333;
+  border: 2px solid #141414;
+  border-radius: 6px;
 }
 
 .editor-container::-webkit-scrollbar-thumb:hover {
-  background: #777;
+  background: #4a4a4a;
 }
 
 .editor-container {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
+  background: #141414;
 }
 
 .app-container {
@@ -124,77 +91,137 @@ body, html {
 }
 
 .editor-panel {
-  background: #1e1e1e;
+  background: #141414;
   position: relative;
   height: 100%;
-  overflow: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 /* Optional: draggable gutter style */
 .gutter {
-  background-color: #444;
+  background-color: #262626;
   cursor: col-resize;
-  width: 8px;
+  width: 6px;
+  transition: background-color 0.15s;
+}
+.gutter:hover {
+  background-color: rgb(217, 255, 0);
 }
 
+/* App header: same language as the panels (#141414, #333 rule, 13px mono).
+   Agent / Controls are toggles: outlined when closed, filled when open. */
 .header {
+  flex: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px;
-  background: #1e1e1e;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px 0 14px;
+  background: #141414;
   border-bottom: 1px solid #333;
-  color: white;
+  color: #eee;
   font-family: "Fragment Mono", monospace;
+  font-size: 13px;
 }
 
-.header-left {
+.header-left,
+.header-right {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
 }
+.header-left { gap: 14px; }
 
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 600;
-  color: #ffffff;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff;
 }
 
-.about {
-  font-size: 14px;
-  color: #aaa;
-}
+.about-anchor { position: relative; }
 
-.logo {
-  height: 28px;
-  width: auto;
-  filter: brightness(1.1);
+.header .header-link {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  border-radius: 0;
+  font-size: 13px;
+  color: #888;
+  cursor: pointer;
+}
+.header .header-link:hover,
+.header .header-link.active { color: #fff; }
+
+.header .header-toggle {
+  --accent: #eee;
+  padding: 5px 12px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.header .header-toggle:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.header .header-toggle.active { background: var(--accent); color: #000; }
+.header .header-toggle.active:hover { filter: brightness(1.1); }
+.header .header-toggle-agent { --accent: rgb(225, 255, 0); }
+.header .header-toggle-controls { --accent: rgb(255, 77, 246); }
+
+.header button:focus-visible,
+.evaluate-btn:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
 }
 
 .control-panel {
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
-.console-button-wrapper {
-  position: absolute;
+/* Editor header: matches the Agent / Controls panel headers */
+.editor-header {
+  flex: none;
   display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #333;
+  background: #141414;
+  font-size: 13px;
+}
+
+.editor-title {
+  font-weight: 600;
+  color: rgb(217, 255, 0);
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  margin: 10px;
-  right: 10px;
-  bottom: 10px;
+}
+
+.editor-shortcut {
+  color: #777;
+  font-size: 12px;
 }
 
 .evaluate-btn {
-  background: rgba(217, 255, 0, 0.95);
+  background: rgb(217, 255, 0);
   color: #000;
-  /* border: 1px solid #555; */
-  border-radius: 4px;
-  padding: 8px 12px;
+  border: 1px solid rgb(217, 255, 0);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  z-index: 1;
 }
+.evaluate-btn:hover { filter: brightness(1.1); }

@@ -12,6 +12,7 @@ import Split from 'react-split';
 import AboutPopup from "./components/AboutPopup";
 import ControlsPanel from "./components/ControlsPanel";
 import PythonConsole from "./components/PythonConsole";
+import AgentPanel from "./components/AgentPanel";
 import './App.css';
 
 const DEFAULT_PYTHON_CODE = `# Welcome to Fields!
@@ -58,6 +59,8 @@ def scalar_field(x, y, z):
 
 `;
 
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+
 const App = () => {
   const [rawData, setRawData] = useState<Float32Array | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,7 +74,7 @@ const App = () => {
   // Create a ref for the CodeEditor
   const editorRef = useRef<CodeEditorHandle>(null);
   const canvasRef = useRef<{ resize: () => void } | null>(null);
-  const aboutButtonRef = useRef<HTMLSpanElement>(null);
+  const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
 
@@ -84,6 +87,7 @@ const App = () => {
   const [u_crossSectionSize, setUCrossSectionSize] = useState({ x: 0.0, y: 0.0, z: 0.0 });
   const [showControls, setShowControls] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showAgent, setShowAgent] = useState(false);
 
   const [u_minValue, setUMinVal] = useState(-0.5);
   const [u_maxValue, setUMaxVal] = useState(0.5);
@@ -212,6 +216,36 @@ const App = () => {
     }
   }, [u_dim]);
 
+  // const handleMeshUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const file = e.target.files?.[0];
+  //   if (!file) return;
+  
+  //   const reader = new FileReader();
+  //   reader.onload = async () => {
+  //     const contents = reader.result as string;
+  
+  //     // Store or process the mesh file
+  //     console.log("File contents:", contents.slice(0, 200)); // preview first 200 chars
+  
+  //     const fileName = file.name.replace(/\.[^/.]+$/, ""); // remove extension
+  //     const varName = `upload_${fileName}`;
+  
+  //     // Optionally inject into the editor
+  //     const codeLine = `\n${varName} = load_mesh("${file.name}")\n`;
+  //     editorRef.current?.insert(codeLine);
+  
+  //     // Store file in memory or send to Pyodide for voxel conversion later
+  //     // You could use a Map or a React state
+  //     setUploadedMeshes((prev) => ({
+  //       ...prev,
+  //       [varName]: contents,
+  //     }));
+  //   };
+  
+  //   reader.readAsText(file);
+  // };
+  
+
   const handleSaveMesh = useCallback(() => {
     if (!rawData) {
       console.error("No volume data available to generate mesh.");
@@ -280,42 +314,74 @@ const App = () => {
 
   return (
     <div className="app-container">
-    {showAbout && <AboutPopup onClose={() => setShowAbout(false)} aboutButtonRef={aboutButtonRef} />}
-
-      <div className="header">
+      <header className="header">
         <div className="header-left">
-          <h2 className="title">Fields</h2>
-          <span 
-            style={{ color: "#aaa", cursor: "pointer", fontSize: "14px" }} 
-            ref={aboutButtonRef}
-            onClick={() => setShowAbout((prev) => !prev)}
-             >
-            About
-          </span>    
+          <h1 className="title">Fields</h1>
+          <div className="about-anchor">
+            <button
+              className={`header-link${showAbout ? " active" : ""}`}
+              ref={aboutButtonRef}
+              onClick={() => setShowAbout((prev) => !prev)}
+              aria-expanded={showAbout}
+            >
+              About
+            </button>
+            {showAbout && <AboutPopup onClose={() => setShowAbout(false)} aboutButtonRef={aboutButtonRef} />}
+          </div>
         </div>
         <div className="header-right">
-          <button 
-            style={{ background: "rgb(255, 77, 246)", color: "#000", cursor: "pointer", fontSize: "14px" }} 
-            onClick={() => showControls ? setShowControls(false) : setShowControls(true)}
+          <button
+            className={`header-toggle header-toggle-agent${showAgent ? " active" : ""}`}
+            onClick={() => setShowAgent((prev) => !prev)}
+            aria-pressed={showAgent}
+          >
+            Agent
+          </button>
+          <button
+            className={`header-toggle header-toggle-controls${showControls ? " active" : ""}`}
+            onClick={() => setShowControls((prev) => !prev)}
+            aria-pressed={showControls}
           >
             Controls
-          </button>    
-        </div>      
-      </div>
-      <Split className="split-container" sizes={[45, 55]} minSize={200} gutterSize={8}>
-        {/* LEFT: Editor */}
-        <div className="editor-panel" ref={editorContainerRef}>
-        <CodeEditor initialCode={DEFAULT_PYTHON_CODE} ref={editorRef} />
-        <div className="console-button-wrapper">
-          <button className="evaluate-btn" ref={buttonRef} onClick={handleRunCode}>
-            Evaluate
           </button>
         </div>
+      </header>
+      <Split className="split-container" sizes={[45, 55]} minSize={200} gutterSize={6}>
+        {/* LEFT: Editor */}
+        <div className="editor-panel" ref={editorContainerRef}>
+        <div className="editor-header">
+          <span className="editor-title">Code</span>
+          <div className="editor-actions">
+            <span className="editor-shortcut">{isMac ? "⌘" : "Ctrl"}↵</span>
+            <button className="evaluate-btn" ref={buttonRef} onClick={handleRunCode}>
+              Evaluate
+            </button>
+          </div>
+        </div>
+        <CodeEditor initialCode={DEFAULT_PYTHON_CODE} ref={editorRef} onRun={handleRunCode} />
+        {/* <input
+          type="file"
+          accept=".obj,.stl,.ply"
+          onChange={handleMeshUpload}
+          style={{ marginTop: "20px" }}
+        /> */}
       </div>
 
       {/* RIGHT: Canvas + controls */}
       <div className="canvas-panel">
         <ThreeCanvas rawData={rawData} uniformsOverrides={uniformsOverrides} />
+
+        {/* Kept mounted while hidden so the conversation survives closing the panel. */}
+        <div hidden={!showAgent}>
+          <AgentPanel
+            getCode={() => editorRef.current?.getCode() ?? ""}
+            applyCode={(code) => {
+              editorRef.current?.setCode(code);
+              handleRunCode();
+            }}
+            onClose={() => setShowAgent(false)}
+          />
+        </div>
 
         {loading && (
           <div style={{

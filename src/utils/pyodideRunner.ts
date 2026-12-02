@@ -1,15 +1,17 @@
-import { loadPyodide } from "pyodide";
+import { loadPyodide, type PyodideInterface } from "pyodide";
 import { sdfLibrary } from "./sdf_library";
 
-let pyodideInstance: any = null;
+// Memoize the promises (not the results) so concurrent callers at startup
+// share one Pyodide instance and one library load instead of racing.
+let pyodidePromise: Promise<PyodideInterface> | null = null;
 
-export const initPyodide = async () => {
-  if (!pyodideInstance) {
-    pyodideInstance = await loadPyodide({
+export const initPyodide = (): Promise<PyodideInterface> => {
+  if (!pyodidePromise) {
+    pyodidePromise = loadPyodide({
       indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.4/full/",
     });
   }
-  return pyodideInstance;
+  return pyodidePromise;
 };
 
 let executionPackagesLoaded = false;
@@ -23,17 +25,17 @@ export const loadExecutionPackages = async () => {
   }
 };
 
-let sdfLibraryLoaded = false;
+let sdfLibraryPromise: Promise<void> | null = null;
 
-export const initSDFLibrary = async () => {
-  if (sdfLibraryLoaded) return;
-
-  const pyodide = await initPyodide();
-  await pyodide.loadPackage(["numpy"]);
-  await loadExecutionPackages();
-
-  await pyodide.runPythonAsync(dedent(sdfLibrary));
-  sdfLibraryLoaded = true;
+export const initSDFLibrary = (): Promise<void> => {
+  if (!sdfLibraryPromise) {
+    sdfLibraryPromise = (async () => {
+      const pyodide = await initPyodide();
+      await loadExecutionPackages();
+      await pyodide.runPythonAsync(dedent(sdfLibrary));
+    })();
+  }
+  return sdfLibraryPromise;
 };
 
 
